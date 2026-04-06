@@ -1,0 +1,20 @@
+<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Cercle de fond -->
+  <circle cx="16" cy="16" r="14" fill="url(#gradient)" stroke="#2e4e79" stroke-width="1.5"/>
+  
+  <!-- Dégradé -->
+  <defs>
+    <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ba3f62"/>
+      <stop offset="100%" stop-color="#66aaaf"/>
+    </linearGradient>
+  </defs>
+  
+  <!-- Forme d'œuf stylisée -->
+  <path d="M16 6 C20 6 23 9 23 13 C23 17 20 22 16 26 C12 22 9 17 9 13 C9 9 12 6 16 6Z" fill="white" stroke="#2e4e79" stroke-width="1"/>
+  
+  <!-- Pousse -->
+  <path d="M16 11 L15 9 L16 8 L17 9 L16 11Z" fill="#66aaaf"/>
+  <path d="M14 8 L13 6 L14 5 L15 6 L14 8Z" fill="#66aaaf"/>
+  <path d="M18 8 L19 6 L18 5 L17 6 L18 8Z" fill="#66aaaf"/>
+</svg>

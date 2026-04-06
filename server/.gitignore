@@ -1,0 +1,40 @@
+# Dependencies
+node_modules/
+package-lock.json
+
+# Environment variables
+.env
+.env.local
+.env.production
+
+# Build
+dist/
+build/
+.DS_Store
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Uploads
+server/uploads/
+client/public/uploads/
+
+# MongoDB
+/data/
+mongod.lock
+
+# Temp files
+*.tmp
+*.temp
