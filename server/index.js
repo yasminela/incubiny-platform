@@ -139,35 +139,34 @@ const feedbackSchema = new mongoose.Schema({
 
 const IncubationFeedback = mongoose.model('IncubationFeedback', feedbackSchema);
 
-// Modèle Task
+// Modèle Task (UN SEUL - pour les tâches du programme)
 const taskSchema = new mongoose.Schema({
-  projectId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-  projectName: { type: String, required: true },
-  holderName: { type: String, required: true },
-  holderEmail: { type: String, required: true },
   title: { type: String, required: true },
   description: { type: String, default: '' },
-  documents: [{
-    fileName: String,
-    fileUrl: String,
-    uploadedAt: Date,
-    fileType: String,
-    fileSize: Number
-  }],
-  status: { 
-    type: String, 
-    enum: ['pending', 'submitted', 'validated', 'rejected'], 
-    default: 'pending' 
+  month: { type: Number, required: true },
+  program: { type: String, enum: ['early_stage', 'incubation', 'acceleration'], default: 'early_stage' },
+  status: {
+    type: String,
+    enum: ['pending', 'in_progress', 'completed', 'validated'],
+    default: 'pending'
   },
-  feedback: { type: String, default: '' },
-  rejectionReason: { type: String, default: '' },
-  startDate: { type: Date, required: true },
-  endDate: { type: Date, required: true },
-  newEndDate: { type: Date },
-  submittedAt: Date,
-  validatedAt: Date,
-  validatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
-  createdAt: { type: Date, default: Date.now }
+  priority: { type: String, enum: ['low', 'medium', 'high'], default: 'medium' },
+  assignedTo: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  dueDate: { type: Date },
+  completedAt: { type: Date },
+  attachments: [{
+    name: String,
+    url: String,
+    uploadedAt: Date
+  }],
+  comments: [{
+    user: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    text: String,
+    createdAt: { type: Date, default: Date.now }
+  }],
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
 });
 
 const Task = mongoose.model('Task', taskSchema);
@@ -560,6 +559,76 @@ app.delete('/api/projects/:id', authMiddleware, async (req, res) => {
   }
 });
 
+// ============ ROUTES TÂCHES (Programme) ============
+
+// Récupérer toutes les tâches d'un programme
+app.get('/api/program-tasks', authMiddleware, async (req, res) => {
+  try {
+    const { program, month } = req.query;
+    let filter = {};
+    if (program) filter.program = program;
+    if (month) filter.month = parseInt(month);
+    
+    const tasks = await Task.find(filter).sort({ month: 1, dueDate: 1 });
+    res.json({ status: "success", tasks });
+  } catch (err) {
+    res.status(500).json({ status: "error", message: err.message });
+  }
+});
+
+// Créer une tâche (admin)
+app.post('/api/program-tasks', authMiddleware, adminMiddleware, async (req, res) => {
+  try {
+    const { title, description, month, program, dueDate, priority } = req.body;
+    
+    const task = await Task.create({
+      title,
+      description,
+      month,
+      program: program || 'early_stage',
+      priority: priority || 'medium',
+      createdBy: req.user._id,
+      dueDate: dueDate ? new Date(dueDate) : null
+    });
+    
+    res.status(201).json({ status: "success", task });
+  } catch (err) {
+    res.status(500).json({ status: "error", message: err.message });
+  }
+});
+
+// Mettre à jour une tâche
+app.put('/api/program-tasks/:id', authMiddleware, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status, title, description, priority, dueDate } = req.body;
+    
+    const updateData = {};
+    if (status) updateData.status = status;
+    if (title) updateData.title = title;
+    if (description) updateData.description = description;
+    if (priority) updateData.priority = priority;
+    if (dueDate) updateData.dueDate = new Date(dueDate);
+    if (status === 'completed') updateData.completedAt = new Date();
+    updateData.updatedAt = new Date();
+    
+    const task = await Task.findByIdAndUpdate(id, updateData, { new: true });
+    res.json({ status: "success", task });
+  } catch (err) {
+    res.status(500).json({ status: "error", message: err.message });
+  }
+});
+
+// Supprimer une tâche
+app.delete('/api/program-tasks/:id', authMiddleware, adminMiddleware, async (req, res) => {
+  try {
+    await Task.findByIdAndDelete(req.params.id);
+    res.json({ status: "success", message: "Tâche supprimée" });
+  } catch (err) {
+    res.status(500).json({ status: "error", message: err.message });
+  }
+});
+
 // ============ ROUTES ADMIN ============
 
 // Statistiques admin
@@ -775,8 +844,6 @@ app.post('/api/incubation/feedback/:projectId/:month', authMiddleware, adminMidd
 
 // ============ ROUTES DOCUMENTS GRIDFS ============
 
-
-
 // Upload de document avec GridFS
 app.post('/api/documents/upload', authMiddleware, uploadMemory.single('document'), async (req, res) => {
   try {
@@ -959,171 +1026,6 @@ app.put('/api/documents/:fileId/validate', authMiddleware, adminMiddleware, asyn
     
   } catch (error) {
     console.error('Erreur validation document:', error);
-    res.status(500).json({ error: 'Erreur serveur' });
-  }
-});
-
-// ============ ROUTES TÂCHES ============
-
-// Récupérer toutes les tâches (admin)
-app.get('/api/admin/tasks', authMiddleware, adminMiddleware, async (req, res) => {
-  try {
-    const tasks = await Task.find().sort('-createdAt');
-    res.json(tasks);
-  } catch (error) {
-    console.error('Erreur récupération tâches:', error);
-    res.status(500).json({ error: 'Erreur serveur' });
-  }
-});
-
-// Récupérer les tâches du porteur
-app.get('/api/tasks', authMiddleware, async (req, res) => {
-  try {
-    const tasks = await Task.find({ projectId: req.user._id }).sort('-createdAt');
-    res.json(tasks);
-  } catch (error) {
-    console.error('Erreur récupération tâches:', error);
-    res.status(500).json({ error: 'Erreur serveur' });
-  }
-});
-
-// Créer une tâche (admin)
-app.post('/api/tasks', authMiddleware, adminMiddleware, async (req, res) => {
-  try {
-    const { projectId, title, description, startDate, endDate } = req.body;
-    
-    const project = await User.findById(projectId);
-    if (!project) {
-      return res.status(404).json({ error: 'Projet non trouvé' });
-    }
-    
-    const task = new Task({
-      projectId: project._id,
-      projectName: project.projectName || `${project.firstName} ${project.lastName}`,
-      holderName: `${project.firstName} ${project.lastName}`,
-      holderEmail: project.email,
-      title,
-      description: description || '',
-      startDate: new Date(startDate),
-      endDate: new Date(endDate),
-      status: 'pending'
-    });
-    
-    await task.save();
-    
-    const notification = new Notification({
-      userId: project._id,
-      title: '📋 Nouvelle tâche',
-      message: `Une nouvelle tâche "${title}" a été ajoutée. À rendre avant le ${new Date(endDate).toLocaleDateString()}.`,
-      type: 'info',
-      link: `/tasks/${task._id}`,
-      taskId: task._id
-    });
-    await notification.save();
-    
-    res.status(201).json(task);
-  } catch (error) {
-    console.error('Erreur création tâche:', error);
-    res.status(500).json({ error: 'Erreur serveur' });
-  }
-});
-
-// Soumettre une tâche (porteur)
-app.post('/api/tasks/:taskId/submit', authMiddleware, uploadMemory.single('document'), async (req, res) => {
-  try {
-    const task = await Task.findById(req.params.taskId);
-    if (!task) {
-      return res.status(404).json({ error: 'Tâche non trouvée' });
-    }
-    
-    if (task.projectId.toString() !== req.user._id.toString()) {
-      return res.status(403).json({ error: 'Non autorisé' });
-    }
-    
-    if (!req.file) {
-      return res.status(400).json({ error: 'Veuillez sélectionner un fichier' });
-    }
-    
-    task.documents.push({
-      fileName: req.file.originalname,
-      fileUrl: `/uploads/${req.file.filename}`,
-      uploadedAt: new Date(),
-      fileType: req.file.mimetype,
-      fileSize: req.file.size
-    });
-    
-    task.status = 'submitted';
-    task.submittedAt = new Date();
-    await task.save();
-    
-    const admin = await User.findOne({ role: 'admin' });
-    if (admin) {
-      const notification = new Notification({
-        userId: admin._id,
-        title: '📄 Document soumis',
-        message: `${req.user.firstName} ${req.user.lastName} a soumis "${task.title}"`,
-        type: 'info',
-        link: `/admin/tasks/${task._id}`,
-        taskId: task._id
-      });
-      await notification.save();
-    }
-    
-    res.json({ message: 'Tâche soumise avec succès' });
-  } catch (error) {
-    console.error('Erreur soumission tâche:', error);
-    res.status(500).json({ error: 'Erreur serveur' });
-  }
-});
-
-// Valider ou rejeter une tâche (admin)
-app.put('/api/tasks/:taskId/validate', authMiddleware, adminMiddleware, async (req, res) => {
-  try {
-    const { approved, feedback, newEndDate, rejectionReason } = req.body;
-    const task = await Task.findById(req.params.taskId);
-    if (!task) {
-      return res.status(404).json({ error: 'Tâche non trouvée' });
-    }
-    
-    if (approved) {
-      task.status = 'validated';
-      task.validatedAt = new Date();
-      task.validatedBy = req.user._id;
-      task.feedback = feedback || '';
-      
-      const notification = new Notification({
-        userId: task.projectId,
-        title: '✅ Tâche validée',
-        message: `Votre document "${task.title}" a été validé. ${feedback ? 'Feedback: ' + feedback : ''}`,
-        type: 'success',
-        link: `/tasks/${task._id}`,
-        taskId: task._id
-      });
-      await notification.save();
-    } else {
-      task.status = 'rejected';
-      task.rejectionReason = rejectionReason || '';
-      task.feedback = feedback || '';
-      
-      if (newEndDate) {
-        task.newEndDate = new Date(newEndDate);
-      }
-      
-      const notification = new Notification({
-        userId: task.projectId,
-        title: '❌ Tâche à revoir',
-        message: `Votre document "${task.title}" nécessite des modifications. ${rejectionReason ? 'Motif: ' + rejectionReason : ''} ${newEndDate ? 'Nouvelle date limite: ' + new Date(newEndDate).toLocaleDateString() : ''}`,
-        type: 'warning',
-        link: `/tasks/${task._id}`,
-        taskId: task._id
-      });
-      await notification.save();
-    }
-    
-    await task.save();
-    res.json({ message: approved ? 'Tâche validée' : 'Tâche rejetée' });
-  } catch (error) {
-    console.error('Erreur validation tâche:', error);
     res.status(500).json({ error: 'Erreur serveur' });
   }
 });

@@ -33,19 +33,21 @@ const Sidebar = () => {
       { path: '/', label: 'Accueil', icon: '🏠' },
       { path: '/profile', label: 'Mon Profil', icon: '👤' }
     ];
+    
     if (user && user.role === 'admin') {
-      items.push({ path: '/admin', label: 'Admin', icon: '🛡️' });
+      items.push({ path: '/admin', label: 'Dashboard Admin', icon: '🛡️' });
     }
+    
     if (user && user.role === 'project_holder') {
-      items.push({ path: '/dashboard', label: 'Dashboard', icon: '📊' });
-      items.push({ path: '/projects', label: 'Mes Projets', icon: '📁' });
+      items.push({ path: '/project-dashboard', label: 'Mon Programme', icon: '📅' });
+      items.push({ path: '/program-detail', label: 'Programme Détail', icon: '📖' });
     }
+    
     return items;
   };
 
   const menuItems = getMenuItems();
 
-  // Styles principaux
   const sidebarStyle = {
     width: isCollapsed ? '80px' : '260px',
     backgroundColor: isDarkMode ? '#16213e' : '#ffffff',
@@ -96,7 +98,6 @@ const Sidebar = () => {
     padding: isCollapsed ? '0 12px' : '0 16px'
   };
 
-  // CORRECTION : Style pour les liens avec flex alignés correctement
   const linkStyle = (active) => ({
     display: 'flex',
     alignItems: 'center',
@@ -222,7 +223,6 @@ const Sidebar = () => {
         )}
       </div>
 
-      {/* Navigation Menu */}
       <div style={navStyle}>
         {menuItems.map((item) => (
           <Link
@@ -246,9 +246,7 @@ const Sidebar = () => {
         ))}
       </div>
 
-      {/* Footer Section */}
       <div style={userInfoStyle}>
-        {/* Theme Toggle */}
         <div
           style={themeToggleStyle}
           onClick={() => setIsDarkMode(!isDarkMode)}
@@ -259,12 +257,10 @@ const Sidebar = () => {
           <span style={labelStyle}>{isDarkMode ? 'Mode clair' : 'Mode sombre'}</span>
         </div>
 
-        {/* User Avatar */}
         <div style={avatarStyle}>
           {user.firstName?.charAt(0)}{user.lastName?.charAt(0)}
         </div>
         
-        {/* User Info */}
         <div style={userNameStyle}>
           {user.firstName} {user.lastName}
         </div>
@@ -272,7 +268,6 @@ const Sidebar = () => {
           {user.role === 'admin' ? 'Administrateur' : 'Porteur de projet'}
         </div>
         
-        {/* Logout Button */}
         <div
           style={logoutButtonStyle}
           onClick={handleLogout}

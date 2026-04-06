@@ -36,7 +36,7 @@ const DocumentUploadGridFS = ({ documentName, month, projectId, onUpload }) => {
 
     try {
       const token = localStorage.getItem('token');
-      const response = await axios.post('http://localhost:5000/api/documents/upload', formData, {
+      await axios.post('http://localhost:5000/api/documents/upload', formData, {
         headers: {
           Authorization: `Bearer ${token}`,
           'Content-Type': 'multipart/form-data'

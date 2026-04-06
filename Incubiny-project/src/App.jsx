@@ -9,10 +9,15 @@ import ResetPassword from './pages/ResetPassword';
 import AdminDashboard from './pages/AdminDashboard';
 import ProjectHolderDashboard from './pages/ProjectHolderDashboard';
 import Sidebar from './components/common/Sidebar';
+import ProgramDetail from './pages/ProgramDetail';
+
 
 import ProjectList from './projects/ProjectList';
 import ProjectDetail from './projects/ProjectDetail';
 import ProjectForm from './projects/ProjectForm';
+
+import 'bootstrap/dist/css/bootstrap.min.css';
+import 'bootstrap/dist/js/bootstrap.bundle.min.js';
 
 function App() {
   const isAuthenticated = !!localStorage.getItem('token');
@@ -52,7 +57,8 @@ function App() {
         <Route path="/signup" element={<Signup />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password/:token" element={<ResetPassword />} />
-        
+        <Route path="/program-detail" element={<ProgramDetail />} />
+
         <Route path="/" element={
           <ProtectedRoute>
             <Layout>
